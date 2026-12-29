@@ -180,11 +180,11 @@ def family(pointer, link, beam, beam_band, palm_band):
 
 # The mitred outline of each pointer carries its tip to the grid corner, which is the hotspot.
 CRESCENT_POINTER = Shape(
-    # A tailless arrow with a curved back. A slim crescent hugs the back and tapers to a point at
-    # both of its tips.
+    # A tailless arrow with a curved back. The band starts partway up the left edge, follows the
+    # back and tapers to a point at the right tip.
     silhouette="M0.92 1.475 L18.3 12.93 C18.9 13.34 18.72 14.2 17.95 14.24 "
                "C11.9 14.42 8 16.72 5 21.42 C4.55 22.12 3.62 21.95 3.5 21.15 Z",
-    accent="M3.5 21.15 C5.33 14.22 11.23 12.02 18.3 12.93 L24 14 V24 H0 Z",
+    accent="M3.07 17.9 C5.6 14 11 12.3 18.6 13.2 L24 14 V24 H0 V17.9 Z",
     hotspot=(0, 0), join="miter", handed=True)
 ARC_POINTER = Shape(
     # A notch in the back, and the straight-edged facet below it is the accent.
@@ -218,7 +218,7 @@ TAIL_LINK = Shape(
 # A beam with flared feet, and a band that rises from both feet to a level line in the stem.
 BAND_BEAM = ("M8 1.25H16V3.75C14.1 3.75 13.4 5.1 13.4 6.8V17.2C13.4 18.9 14.1 20.25 16 20.25V22.75H8V20.25"
              "C9.9 20.25 10.6 18.9 10.6 17.2V6.8C10.6 5.1 9.9 3.75 8 3.75Z")
-BAND_BEAM_FOOT = "M0 24V20.6C7 20.4 10.3 18.6 10.6 15.8H13.4C13.7 18.6 17 20.4 24 20.6V24Z"
+BAND_BEAM_FOOT = "M0 24V20.25H9C11.4 19.8 12.8 18.2 13.6 15.4H24V24Z"
 # A slab beam, and its foot is the accent.
 TAIL_BEAM = "M8.35 1.35H15.65V4.65H13.35V19.35H15.65V22.65H8.35V19.35H10.65V4.65H8.35Z"
 TAIL_BEAM_FOOT = "M0 17.2H24V24H0Z"
