@@ -58,7 +58,7 @@ def mirrored(shape):
 
 # Four arms round an open centre, so the pixel being aimed at stays visible.
 CROSSHAIR = Shape(
-    silhouette="M10 1.4H14V8.4H10ZM10 15.6H14V22.6H10ZM1.4 10H8.4V14H1.4ZM15.6 10H22.6V14H15.6Z",
+    silhouette="M10.4 1.4H13.6V8.4H10.4ZM10.4 15.6H13.6V22.6H10.4ZM1.4 10.4H8.4V13.6H1.4ZM15.6 10.4H22.6V13.6H15.6Z",
     accent="M0 24V18.6C8 18.9 16 18.9 24 18.6V24Z")
 CELL = Shape(
     silhouette="M9 2.5H15V9H21.5V15H15V21.5H9V15H2.5V9H9Z",
@@ -216,11 +216,11 @@ TAIL_LINK = Shape(
     accent="M0 18.9H24V24H0Z", hotspot=(10, 1), handed=True)
 
 # A beam with flared feet, and a band that rises from both feet to a level line in the stem.
-BAND_BEAM = ("M7.6 1.25H16.4V3.75C14.5 3.75 13.8 5.1 13.8 6.8V17.2C13.8 18.9 14.5 20.25 16.4 20.25V22.75H7.6V20.25"
-             "C9.5 20.25 10.2 18.9 10.2 17.2V6.8C10.2 5.1 9.5 3.75 7.6 3.75Z")
-BAND_BEAM_FOOT = "M0 24V20.6C7 20.4 9.9 18.6 10.2 15.8H13.8C14.1 18.6 17 20.4 24 20.6V24Z"
+BAND_BEAM = ("M8 1.25H16V3.75C14.1 3.75 13.4 5.1 13.4 6.8V17.2C13.4 18.9 14.1 20.25 16 20.25V22.75H8V20.25"
+             "C9.9 20.25 10.6 18.9 10.6 17.2V6.8C10.6 5.1 9.9 3.75 8 3.75Z")
+BAND_BEAM_FOOT = "M0 24V20.6C7 20.4 10.3 18.6 10.6 15.8H13.4C13.7 18.6 17 20.4 24 20.6V24Z"
 # A slab beam, and its foot is the accent.
-TAIL_BEAM = "M7.9 1.35H16.1V4.65H13.8V19.35H16.1V22.65H7.9V19.35H10.2V4.65H7.9Z"
+TAIL_BEAM = "M8.35 1.35H15.65V4.65H13.35V19.35H15.65V22.65H8.35V19.35H10.65V4.65H8.35Z"
 TAIL_BEAM_FOOT = "M0 17.2H24V24H0Z"
 
 BAND_PALM = "M7.7 19.8C13.2 20.4 17.6 18 19.2 13.4L24 12V24H4Z"
@@ -270,6 +270,9 @@ def draw(shape, colors, uid, weight=OUTLINE, angle=0):
         sign, width, role = shape.glyph
         paint = f'fill="none" stroke="{colors[role]}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round"'
         lines += f'<path d="{sign}"{turn} {paint}/>'
-    return (f'{group}<path {path}{turn} fill="{body}"/>{accent}'
-            f'<path {path}{turn} fill="none" stroke="{colors["line"]}" stroke-width="{weight}" '
-            f'stroke-linejoin="{shape.join}" stroke-linecap="round" stroke-miterlimit="8"/>{lines}</g>')
+    # The outline is drawn first and the fill over it, so the fill keeps the full drawn shape and only
+    # the outer half of the outline shows. The outline is the background colour: were it drawn on top,
+    # it would eat into the shape wherever it blends with the surface behind.
+    return (f'{group}<path {path}{turn} fill="none" stroke="{colors["line"]}" stroke-width="{weight}" '
+            f'stroke-linejoin="{shape.join}" stroke-linecap="round" stroke-miterlimit="8"/>'
+            f'<path {path}{turn} fill="{body}"/>{accent}{lines}</g>')
