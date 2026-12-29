@@ -137,11 +137,11 @@ DISC = circle(12, 12, 9.6)
 BADGE_AT = (11.2, 11.2, .52)
 
 
-def family(pointer, link, beam, beam_band, palm_band):
+def family(pointer, link, beam, beam_band, palm_band, badge_at=BADGE_AT):
     """Every shape of one family, from the parts that give it its character."""
     def badged(shape):
         # A smaller pointer with a badge at its lower right.
-        return Shape(hotspot=(0, 0), handed=True, parts=((pointer, 0, 0, .74), (shape, *BADGE_AT)))
+        return Shape(hotspot=(0, 0), handed=True, parts=((pointer, 0, 0, .74), (shape, *badge_at)))
 
     def badge(sign, width, silhouette=DISC):
         # The badge is accent, its sign the body colour.
@@ -226,8 +226,9 @@ TAIL_PALM = "M0 18.9H24V24H0Z"
 
 # The key is the part of a theme's name that follows "Tint"; the default family has none.
 STYLES = {
-    "": family(CRESCENT_POINTER, BAND_LINK, BAND_BEAM, BAND_BEAM_FOOT, BAND_PALM),
-    "Arc": family(ARC_POINTER, BAND_LINK, BAND_BEAM, BAND_BEAM_FOOT, BAND_PALM),
+    # The two tailless arrows are narrow, so their badges sit closer in.
+    "": family(CRESCENT_POINTER, BAND_LINK, BAND_BEAM, BAND_BEAM_FOOT, BAND_PALM, (9.3, 10.7, .52)),
+    "Arc": family(ARC_POINTER, BAND_LINK, BAND_BEAM, BAND_BEAM_FOOT, BAND_PALM, (10.0, 10.8, .52)),
     "Tail": family(TAIL_POINTER, TAIL_LINK, TAIL_BEAM, TAIL_BEAM_FOOT, TAIL_PALM),
 }
 SHAPES = STYLES[""]
