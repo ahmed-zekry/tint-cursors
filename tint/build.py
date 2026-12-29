@@ -163,7 +163,7 @@ def write_theme(folder, label, entry_name, table, colors, left, cache):
     (folder / "index.theme").write_text(
         f"[Icon Theme]\nName={label}\nComment=Cursors in the colours of the {entry_name} theme\nInherits=Adwaita\n")
     (folder / "manifest.hl").write_text(
-        f"name = {folder.name}\ndescription = {label}\nversion = 1.0.1\ncursors_directory = hyprcursors\n")
+        f"name = {folder.name}\ndescription = {label}\nversion = 1.0.2\ncursors_directory = hyprcursors\n")
 
 
 def family_name(style):
