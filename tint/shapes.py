@@ -153,9 +153,12 @@ def family(pointer, link, beam, beam_band, palm_band, badge_at=BADGE_AT):
                    "V6.65a1.45 1.45 0 0 1 2.9 0" + PALM + "L3.5 14.9C2 13.1 4 11 5.8 12.2Z",
         accent=palm_band, detail="M10.5 4.65V11M13.4 4.45V11M16.3 6.65V11", hotspot=(12, 11), handed=True)
     grabbing = Shape(
-        silhouette="M7.6 14.4V10.05a1.45 1.45 0 0 1 2.9 0V9.45a1.45 1.45 0 0 1 2.9 0V9.95a1.45 1.45 0 0 1 2.9 0"
-                   "V11.05a1.45 1.45 0 0 1 2.9 0" + PALM + "L5.6 17.2C4.3 15.5 6 13.6 7.6 14.4Z",
-        accent=palm_band, detail="M10.5 10.05V13.2M13.4 9.95V13.2M16.3 11.05V13.2", hotspot=(12, 11), handed=True)
+        # A fist: a row of knuckles with notches between them, and the thumb curled over the palm.
+        silhouette="M7.6 15.6V12.25a1.45 1.45 0 0 1 2.9 0V11.85a1.45 1.45 0 0 1 2.9 0V12.05a1.45 1.45 0 0 1 2.9 0"
+                   "V12.85a1.45 1.45 0 0 1 2.9 0" + PALM + "L6.5 18.4C5.2 16.9 6 15.2 7.6 15.6Z",
+        accent=palm_band,
+        detail="M10.5 12.25V13.7M13.4 12.05V13.7M16.3 12.85V14.1M7.9 16.2C9.9 15.5 11.7 16.3 12.3 18.1",
+        hotspot=(12, 11), handed=True)
     return {
         "pointer": pointer, "link": link, "text": Shape(silhouette=beam, accent=beam_band), "wait": WAIT,
         "progress": badged(Shape(silhouette=ring(12, 12, 9.6, 4.6), spin=True, evenodd=True)),
