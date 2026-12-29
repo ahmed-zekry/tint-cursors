@@ -180,11 +180,11 @@ def family(pointer, link, beam, beam_band, palm_band):
 
 # The mitred outline of each pointer carries its tip to the grid corner, which is the hotspot.
 CRESCENT_POINTER = Shape(
-    # A tailless arrow with a curved back. The band starts partway up the left edge, follows the
-    # back and tapers to a point at the right tip.
+    # A tailless arrow with a curved back. The band is a crescent along the back: thin at the
+    # bottom-left tip, fullest in the middle and thin again at the right tip.
     silhouette="M0.92 1.475 L18.3 12.93 C18.9 13.34 18.72 14.2 17.95 14.24 "
                "C11.9 14.42 8 16.72 5 21.42 C4.55 22.12 3.62 21.95 3.5 21.15 Z",
-    accent="M3.07 17.9 C5.6 14 11 12.3 18.6 13.2 L24 14 V24 H0 V17.9 Z",
+    accent="M3.4 20.4 C5 14.3 11 12.2 18.6 13.2 L24 14 V24 H0 V20.4 Z",
     hotspot=(0, 0), join="miter", handed=True)
 ARC_POINTER = Shape(
     # A notch in the back, and the straight-edged facet below it is the accent.
