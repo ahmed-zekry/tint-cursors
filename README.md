@@ -16,7 +16,7 @@ The families share most shapes and differ in the pointer, the hands and the text
 shapes under 146 names, as Xcursor files at 9 sizes from 16 to 96 px and as vector Hyprcursor shapes. The busy
 cursors are animated. The files work on any Linux desktop.
 
-![The three families in four colourways](review/families.png)
+![Tint: three families of cursors in the colours of the desktop theme](preview.png)
 
 ## Install
 
@@ -40,6 +40,7 @@ Requires Python 3.11 or newer and `rsvg-convert` from librsvg.
                                 # forms, the archives and their SHA256SUMS
     python3 tint/check.py       # checks every file of that build
     python3 tint/review.py      # the sheets in review/
+    python3 tint/preview.py     # preview.png, the picture above
 
 `--only tokyo-night,gruvbox` builds a few colourways for a quick trial.
 
