@@ -184,7 +184,7 @@ CRESCENT_POINTER = Shape(
     # the middle.
     silhouette="M0.92 1.475 L18.3 12.93 C18.9 13.34 18.72 14.2 17.95 14.24 "
                "C11.9 14.42 8 16.72 5 21.42 C4.55 22.12 3.62 21.95 3.5 21.15 Z",
-    accent="M3.5 21.15 C4.3 11.6 10.4 9 18.3 12.93 L24 14 V24 H0 Z",
+    accent="M3.5 21.15 C4.75 12.5 10.85 9.9 18.3 12.93 L24 14 V24 H0 Z",
     hotspot=(0, 0), join="miter", handed=True)
 ARC_POINTER = Shape(
     # A notch in the back, and the straight-edged facet below it is the accent.
