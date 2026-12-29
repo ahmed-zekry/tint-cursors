@@ -144,8 +144,9 @@ def family(pointer, link, beam, beam_band, palm_band, badge_at=BADGE_AT):
         return Shape(hotspot=(0, 0), handed=True, parts=((pointer, 0, 0, .74), (shape, *badge_at)))
 
     def badge(sign, width, silhouette=DISC):
-        # The badge is accent, its sign the body colour.
-        return badged(Shape(silhouette=silhouette, solid=True, glyph=(sign, width, "body")))
+        # The badge is accent and its sign the outline colour, as in the zoom cursors: the sign
+        # stays readable at 24 px, where the body colour is often too close to the accent.
+        return badged(Shape(silhouette=silhouette, solid=True, glyph=(sign, width, "line")))
 
     grab = Shape(
         silhouette="M7.6 13.4V4.65a1.45 1.45 0 0 1 2.9 0V3.45a1.45 1.45 0 0 1 2.9 0V4.45a1.45 1.45 0 0 1 2.9 0"
