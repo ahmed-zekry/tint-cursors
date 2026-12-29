@@ -7,6 +7,8 @@ There are three families. They share most shapes and differ in the pointer, the 
 beam: Crescent (the default) and Arc carry a curved band, Tail a level one on a classic arrow.
 """
 from dataclasses import dataclass, replace
+import math
+import re
 
 OUTLINE = 1.45
 FRAMES, DELAY = 12, 80   # the busy ring: one turn in about a second
@@ -37,6 +39,46 @@ def circle(cx, cy, r):
 
 def ring(cx, cy, outer, inner):
     return circle(cx, cy, outer) + circle(cx, cy, inner)
+
+
+def rounded(path, radius=.42):
+    """Soften the corners of a straight-edged path. Arrow tips, where two slanted edges meet, stay sharp."""
+    out = []
+    for points in _polygons(path):
+        steps = []
+        for index, corner in enumerate(points):
+            before, after = points[index - 1], points[(index + 1) % len(points)]
+            if all(abs(a - b) > 1e-6 for other in (before, after) for a, b in zip(other, corner)):
+                steps.append("{:.3f} {:.3f}".format(*corner))
+                continue
+
+            def toward(other):
+                length = math.dist(corner, other)
+                share = min(radius, length / 2.2) / length
+                return tuple(a + (b - a) * share for a, b in zip(corner, other))
+            steps.append("{:.3f} {:.3f}Q{:.3f} {:.3f} {:.3f} {:.3f}".format(*toward(before), *corner, *toward(after)))
+        out.append("M" + "L".join(steps) + "Z")
+    return "".join(out)
+
+
+def _polygons(path):
+    """The corner points of each closed part of a path made only of M, L, H, V and Z."""
+    done, points, x, y = [], [], 0, 0
+    for command, numbers in re.findall(r"([MLHVZ])([^MLHVZ]*)", path):
+        values = [float(number) for number in re.findall(r"-?\d*\.?\d+", numbers)]
+        if command == "Z":
+            done.append(points)
+            points = []
+        elif command == "H":
+            for x in values:
+                points.append((x, y))
+        elif command == "V":
+            for y in values:
+                points.append((x, y))
+        else:
+            for x, y in zip(values[::2], values[1::2]):
+                points.append((x, y))
+    return done
 
 
 def animated(shape):
@@ -70,31 +112,31 @@ KILL = Shape(
 # Shapes that point both ways carry the accent on the end that faces down or right. It is drawn on
 # the level shape and turns with it.
 FAR_END = "M15.4 0C17.3 8 17.3 16 15.4 24H24V0Z"
-ARROWS = "M1.4 12L6.9 6.2V10.1H17.1V6.2L22.6 12L17.1 17.8V13.9H6.9V17.8Z"
+ARROWS = rounded("M1.4 12L6.6 6.8V10.3H17.4V6.8L22.6 12L17.4 17.2V13.7H6.6V17.2Z")
 RESIZE_EW = Shape(silhouette=ARROWS, accent=FAR_END)
 RESIZE_NS = Shape(silhouette=ARROWS, accent=FAR_END, turn=90)
 RESIZE_NWSE = Shape(silhouette=ARROWS, accent=FAR_END, turn=45)
 RESIZE_NESW = Shape(silhouette=ARROWS, accent=FAR_END, turn=135)
 
 # One-way resize: an arrow pushing against the edge or the corner it moves, which is the accent.
-EDGE = "M1.6 10.1H9.8V6.2L15.6 12L9.8 17.8V13.9H1.6ZM18.6 4.4H22.4V19.6H18.6Z"
+EDGE = rounded("M1.6 10.3H10.4V6.8L15.6 12L10.4 17.2V13.7H1.6ZM19 4.4H22.4V19.6H19Z")
 EDGE_BAR = "M17.6 0H24V24H17.6Z"
 RESIZE_E, RESIZE_S, RESIZE_W, RESIZE_N = (Shape(silhouette=EDGE, accent=EDGE_BAR, turn=turn) for turn in (0, 90, 180, 270))
-CORNER = ((Shape(silhouette="M.6 10.1H10.8V6.2L16.6 12L10.8 17.8V13.9H.6Z", turn=45), 0, 0, 1),
-          (Shape(silhouette="M18.6 7.6H22.4V22.4H7.6V18.6H18.6Z", solid=True), 0, 0, 1))
+CORNER = ((Shape(silhouette=rounded("M.6 10.3H11.4V6.8L16.6 12L11.4 17.2V13.7H.6Z"), turn=45), 0, 0, 1),
+          (Shape(silhouette=rounded("M19 7.6H22.4V22.4H7.6V19H19Z"), solid=True), 0, 0, 1))
 RESIZE_SE, RESIZE_SW, RESIZE_NW, RESIZE_NE = (
     Shape(parts=CORNER, transform=f"rotate({turn} 12 12)") for turn in (0, 90, 180, 270))
 
 # A divider with an arrow on each side.
-SPLIT = ("M10.2 2.6H13.8V21.4H10.2ZM1 12L6.2 6.8V10.4H7.6V13.6H6.2V17.2Z"
-         "M23 12L17.8 6.8V10.4H16.4V13.6H17.8V17.2Z")
+SPLIT = rounded("M10.4 2.6H13.6V21.4H10.4ZM1 12L5.7 7.3V10.6H7.6V13.4H5.7V16.7Z"
+                "M23 12L18.3 7.3V10.6H16.4V13.4H18.3V16.7Z")
 SPLIT_END = "M15 0H24V24H15Z"
 COL_RESIZE = Shape(silhouette=SPLIT, accent=SPLIT_END)
 ROW_RESIZE = Shape(silhouette=SPLIT, accent=SPLIT_END, turn=90)
 
 MOVE = Shape(
-    silhouette="M12 1.2L16.2 5.6H13.7V10.3H18.4V7.8L22.8 12L18.4 16.2V13.7H13.7V18.4H16.2L12 22.8L7.8 18.4H10.3V13.7"
-               "H5.6V16.2L1.2 12L5.6 7.8V10.3H10.3V5.6H7.8Z",
+    silhouette=rounded("M12 1.2L15.8 5.2H13.5V10.5H18.8V8.2L22.8 12L18.8 15.8V13.5H13.5V18.8H15.8L12 22.8L8.2 18.8"
+                       "H10.5V13.5H5.2V15.8L1.2 12L5.2 8.2V10.5H10.5V5.2H8.2Z"),
     accent="M0 24V16.6C8 18.4 16 18.4 24 16.6V24Z")
 ALL_SCROLL = Shape(
     silhouette="M12 1.6L16.2 6.6H7.8ZM12 22.4L7.8 17.4H16.2ZM1.6 12L6.6 7.8V16.2ZM22.4 12L17.4 16.2V7.8Z" + circle(12, 12, 2.7),
