@@ -103,7 +103,7 @@ CROSSHAIR = Shape(
     silhouette="M10.4 1.4H13.6V8.4H10.4ZM10.4 15.6H13.6V22.6H10.4ZM1.4 10.4H8.4V13.6H1.4ZM15.6 10.4H22.6V13.6H15.6Z",
     accent="M0 24V18.6C8 18.9 16 18.9 24 18.6V24Z")
 CELL = Shape(
-    silhouette="M9 2.5H15V9H21.5V15H15V21.5H9V15H2.5V9H9Z",
+    silhouette=rounded("M9.35 2.5H14.65V9.35H21.5V14.65H14.65V21.5H9.35V14.65H2.5V9.35H9.35Z"),
     accent="M0 24V16.2C8 17.2 16 17.2 24 16.2V24Z")
 KILL = Shape(
     silhouette="M10.1 1.4H13.9V10.1H22.6V13.9H13.9V22.6H10.1V13.9H1.4V10.1H10.1Z",
@@ -139,11 +139,12 @@ MOVE = Shape(
                        "H10.5V13.5H5.2V15.8L1.2 12L5.2 8.2V10.5H10.5V5.2H8.2Z"),
     accent="M0 24V16.6C8 18.4 16 18.4 24 16.6V24Z")
 ALL_SCROLL = Shape(
-    silhouette="M12 1.6L16.2 6.6H7.8ZM12 22.4L7.8 17.4H16.2ZM1.6 12L6.6 7.8V16.2ZM22.4 12L17.4 16.2V7.8Z" + circle(12, 12, 2.7),
+    silhouette=rounded("M12 1.6L16.2 6.6H7.8ZM12 22.4L7.8 17.4H16.2ZM1.6 12L6.6 7.8V16.2ZM22.4 12L17.4 16.2V7.8Z")
+    + circle(12, 12, 2.7),
     accent="M0 16H24V24H0Z")
 
 # A single arrow carries the accent on its tail, like the pointer. The hotspot is the tip.
-ARROW = "M1.6 10.1H15.2V6.2L22.6 12L15.2 17.8V13.9H1.6Z"
+ARROW = rounded("M1.6 10.3H16V6.8L22.6 12L16 17.2V13.7H1.6Z")
 ARROW_TAIL = "M0 0H7.2C8.6 8 8.6 16 7.2 24H0Z"
 ARROW_RIGHT = Shape(silhouette=ARROW, accent=ARROW_TAIL, hotspot=(22, 12))
 ARROW_DOWN = Shape(silhouette=ARROW, accent=ARROW_TAIL, hotspot=(12, 22), turn=90)
