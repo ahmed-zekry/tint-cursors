@@ -76,7 +76,7 @@ NAMES = {
 
 
 def frames(shape, colors):
-    """The SVG of each frame: twelve for a busy cursor, one for the rest."""
+    """The SVG of each frame: one for every step of a busy cursor, one for the rest."""
     steps = shapes.FRAMES if shapes.animated(shape) else 1
     return tuple(f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
                  f'{shapes.draw(shape, colors, "a", angle=step * 360 / steps)}</svg>' for step in range(steps))

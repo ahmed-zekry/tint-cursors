@@ -11,7 +11,8 @@ import math
 import re
 
 OUTLINE = 1.45
-FRAMES, DELAY = 12, 80   # the busy ring: one turn in about a second
+FRAMES, DELAY = 24, 40   # the busy ring: one turn in about a second
+GAP = 22                 # degrees left open in the busy ring, so its turning shows at small sizes
 MIRROR = "translate(24 0) scale(-1 1)"
 
 
@@ -22,7 +23,7 @@ class Shape:
     accent: str = ""          # drawn accent area, in grid space
     rim: float = 0            # or: width of an automatic lower-right rim
     solid: bool = False       # or: the whole shape is accent
-    spin: bool = False        # or: a quarter that travels round the shape, one step per frame
+    spin: bool = False        # or: the shape turns, one step per frame, and a quarter of it is accent
     glyph: tuple = ()         # (path, stroke width or 0 to fill, colour role) drawn on top
     detail: str = ""          # thin inner lines in the outline colour
     join: str = "round"
@@ -79,6 +80,15 @@ def _polygons(path):
             for x, y in zip(values[::2], values[1::2]):
                 points.append((x, y))
     return done
+
+
+def gapped(outer, inner, gap=GAP):
+    """A ring with a gap that starts at the leading edge of its accent quarter, which points down."""
+    angle = math.radians(90 + gap)
+    ox, oy = 12 + outer * math.cos(angle), 12 + outer * math.sin(angle)
+    ix, iy = 12 + inner * math.cos(angle), 12 + inner * math.sin(angle)
+    return (f"M{ox:.3f} {oy:.3f}A{outer} {outer} 0 1 1 12 {12 + outer}L12 {12 + inner}"
+            f"A{inner} {inner} 0 1 0 {ix:.3f} {iy:.3f}Z")
 
 
 def animated(shape):
@@ -157,7 +167,7 @@ NOT_ALLOWED = Shape(
                "M6.26 10.3A6 6 0 0 1 17.74 10.3ZM6.26 13.7A6 6 0 0 0 17.74 13.7Z",
     accent="M14.2 0C17.4 8 17.4 16 14.2 24H24V0Z", turn=45, evenodd=True)
 
-WAIT = Shape(silhouette=ring(12, 12, 9.6, 5.2), spin=True, evenodd=True)
+WAIT = Shape(silhouette=gapped(9.6, 5.2), spin=True)
 
 # A filled lens with its sign in the outline colour; the handle is the accent.
 LENS = ("M16.729 14.325L21.95 19.546A1.7 1.7 0 0 1 19.546 21.95L14.325 16.729A8 8 0 1 1 16.729 14.325Z")
@@ -204,7 +214,7 @@ def family(pointer, link, beam, beam_band, palm_band, badge_at=BADGE_AT):
         hotspot=(12, 11), handed=True)
     return {
         "pointer": pointer, "link": link, "text": Shape(silhouette=beam, accent=beam_band), "wait": WAIT,
-        "progress": badged(Shape(silhouette=ring(12, 12, 9.6, 4.6), spin=True, evenodd=True)),
+        "progress": badged(Shape(silhouette=gapped(9.6, 4.6), spin=True)),
         "crosshair": CROSSHAIR, "move": MOVE, "resize-ew": RESIZE_EW, "resize-ns": RESIZE_NS,
         "resize-nwse": RESIZE_NWSE, "resize-nesw": RESIZE_NESW, "not-allowed": NOT_ALLOWED,
         "grab": grab, "grabbing": grabbing,
@@ -285,14 +295,15 @@ QUARTER = "M12 12L32 12A20 20 0 0 1 12 32Z"
 def draw(shape, colors, uid, weight=OUTLINE, angle=0):
     """Return the SVG fragment for one shape in one colourway, drawn on the 24-unit grid.
 
-    angle is how far a spinning accent has travelled, in degrees.
+    angle is how far a spinning shape has turned, in degrees.
     """
     group = f'<g transform="{shape.transform}">' if shape.transform else "<g>"
     if shape.parts:
         return group + "".join(
             f'<g transform="translate({x} {y}) scale({scale})">{draw(part, colors, f"{uid}-{index}", weight / scale, angle)}</g>'
             for index, (part, x, y, scale) in enumerate(shape.parts)) + "</g>"
-    turn = f' transform="rotate({shape.turn} 12 12)"' if shape.turn else ""
+    degrees = angle if shape.spin else shape.turn
+    turn = f' transform="rotate({degrees} 12 12)"' if degrees else ""
     rule = ' fill-rule="evenodd" clip-rule="evenodd"' if shape.evenodd else ""
     path = f'd="{shape.silhouette}"{rule}'
     body = colors["accent"] if shape.solid else colors["body"]
@@ -302,8 +313,7 @@ def draw(shape, colors, uid, weight=OUTLINE, angle=0):
                   f'<g transform="translate({-shape.rim} {-shape.rim})"><path {path}{turn} fill="#000"/></g></mask>'
                   f'<path {path}{turn} fill="{colors["accent"]}" mask="url(#{uid})"/>')
     elif shape.spin:
-        accent = (f'{clip}<g clip-path="url(#{uid})"><path d="{QUARTER}" transform="rotate({angle} 12 12)" '
-                  f'fill="{colors["accent"]}"/></g>')
+        accent = f'{clip}<g clip-path="url(#{uid})"><path d="{QUARTER}"{turn} fill="{colors["accent"]}"/></g>'
     elif shape.accent:
         accent = f'{clip}<g clip-path="url(#{uid})"><path d="{shape.accent}"{turn} fill="{colors["accent"]}"/></g>'
     else:
