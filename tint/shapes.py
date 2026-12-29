@@ -180,17 +180,15 @@ def family(pointer, link, beam, beam_band, palm_band):
 
 # The mitred outline of each pointer carries its tip to the grid corner, which is the hotspot.
 CRESCENT_POINTER = Shape(
-    # A tailless arrow with a curved back. The band is a crescent along the back: thin at the
+    # A slim tailless arrow with a curved back. The band is a crescent along the back: thin at the
     # bottom-left tip, fullest in the middle and thin again at the right tip.
-    silhouette="M0.92 1.475 L18.3 12.93 C18.9 13.34 18.72 14.2 17.95 14.24 "
-               "C11.9 14.42 8 16.72 5 21.42 C4.55 22.12 3.62 21.95 3.5 21.15 Z",
-    accent="M3.46 20.8 C5.1 17.8 8.3 10.7 18.6 13.2 L24 14 V24 H0 V20.8 Z",
+    silhouette="M0.92 1.48 L15.42 14.53 C15.79 14.86 15.58 15.42 15.1 15.44 C10.28 15.57 6.47 17.21 3.74 21.6 C3.44 22.07 2.75 21.9 2.7 21.35 Z",
+    accent="M2.67 21.01 C4.18 14.09 10.01 11.96 15.59 15.06 L20.56 14.57 L20.56 23.51 L1.79 23.51 Z",
     hotspot=(0, 0), join="miter", handed=True)
 ARC_POINTER = Shape(
     # A notch in the back, and the straight-edged facet below it is the accent.
-    silhouette="M0.92 1.475 L18.3 12.93 C18.9 13.34 18.72 14.15 17.95 14.3 L10 15.2 L5.3 21.6 "
-               "C4.8 22.3 3.65 22 3.5 21.15 Z",
-    accent="M-1 11.7 L10 15.2 L4 24 L-1 24 Z",
+    silhouette="M0.92 1.48 L16.56 12.93 C17.1 13.34 16.94 14.15 16.25 14.3 L9.09 15.2 L4.86 21.6 C4.41 22.3 3.38 22 3.24 21.15 Z",
+    accent="M-0.81 11.7 L9.09 15.2 L3.69 24 L-0.81 24 Z",
     hotspot=(0, 0), join="miter", handed=True)
 TAIL_POINTER = Shape(
     # The classic arrow, and the whole tail is the accent.
