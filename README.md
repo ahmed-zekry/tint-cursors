@@ -94,7 +94,7 @@ is built from.
 
 ![Every shape of a Tint theme](preview/shapes.png)
 
-- **42 shapes under 146 names.** Every cursor a desktop asks for is drawn, including the legacy names older Qt and
+- **42 shapes under 147 names.** Every cursor a desktop asks for is drawn, including the legacy names older Qt and
   GTK applications use, so nothing falls back to another theme.
 - **Two formats in one folder.** Xcursor files at 9 sizes from 16 to 96 px, which every desktop reads, and vector
   Hyprcursor shapes, which Hyprland draws sharp at any size and scale.

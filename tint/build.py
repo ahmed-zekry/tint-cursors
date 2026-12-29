@@ -64,7 +64,7 @@ NAMES = {
     "col-resize": ("col-resize", "split_h", "14fef782d02440884392942c11205230"),
     "row-resize": ("row-resize", "split_v", "2870a09082c103050810ffdffffe0204"),
     "all-scroll": ("all-scroll",),
-    "arrow-up": ("up-arrow", "sb_up_arrow", "center_ptr"),
+    "arrow-up": ("up-arrow", "sb_up_arrow", "center_ptr", "up_arrow"),   # up_arrow is the one name Qt has for it
     "arrow-down": ("down-arrow", "sb_down_arrow"),
     "arrow-left": ("left-arrow", "sb_left_arrow"),
     "arrow-right": ("right-arrow", "sb_right_arrow"),
