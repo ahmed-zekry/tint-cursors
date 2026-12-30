@@ -16,10 +16,17 @@ import zlib
 sys.path.insert(0, str(Path(__file__).parent))
 import palette  # noqa: E402
 import shapes  # noqa: E402
+import snap  # noqa: E402
 
 SIZES = (16, 20, 24, 28, 32, 40, 48, 64, 96)
 # The least outline that should show, in pixels, at the sizes where the drawn outline falls below it.
 MINIMUM_OUTLINE = {16: .70, 20: .78, 24: .85}
+# The shapes whose edges are fitted to the pixels of a size. Each was judged by eye at that size: the
+# others either blur less than they would change, or cannot be fitted without changing their weight.
+FITTED = {
+    24: ("crosshair", "move", "cell", "resize-ew", "resize-ns", "col-resize", "row-resize"),
+    32: ("text", "vertical-text", "cell"),
+}
 # The first name is the file; the others are links to it, for toolkits that ask for older names.
 # The long names are the ones old Qt and GTK versions derive from the X11 bitmaps.
 NAMES = {
@@ -127,11 +134,13 @@ def pixels(source, size):
     return bytes(out)
 
 
-def xcursor(shape, colors, sources):
+def xcursor(key, shape, colors, sources):
     images, delay, hotspot = [], shapes.DELAY if len(sources) > 1 else 0, shape.hotspot
     for size in SIZES:
         hot = [min(size - 1, round(value * size / 24)) for value in hotspot]
-        for source in sources if widening(size) == 1 else frames(shape, colors, widening(size)):
+        drawn = snap.fitted(shape, size) if key in FITTED.get(size, ()) else shape
+        plain = drawn is shape and widening(size) == 1
+        for source in sources if plain else frames(drawn, colors, widening(size)):
             images.append((size, struct.pack("<9I", 36, 0xfffd0002, size, 1, size, size, hot[0], hot[1], delay)
                            + pixels(source, size)))
     table, position = b"", 16 + 12 * len(images)
@@ -162,9 +171,10 @@ def write_theme(folder, label, entry_name, table, colors, left, cache):
     for key, names in NAMES.items():
         shape = shapes.mirrored(table[key]) if left else table[key]
         sources = frames(shape, colors)
-        if (sources, shape.hotspot) not in cache:
-            cache[sources, shape.hotspot] = xcursor(shape, colors, sources)
-        (folder / "cursors" / names[0]).write_bytes(cache[sources, shape.hotspot])
+        sizes = tuple(size for size, keys in FITTED.items() if key in keys)
+        if (sources, shape.hotspot, sizes) not in cache:
+            cache[sources, shape.hotspot, sizes] = xcursor(key, shape, colors, sources)
+        (folder / "cursors" / names[0]).write_bytes(cache[sources, shape.hotspot, sizes])
         for alias in names[1:]:
             (folder / "cursors" / alias).symlink_to(names[0])
         (folder / "hyprcursors" / f"{names[0]}.hlc").write_bytes(hyprcursor(sources, shape.hotspot, names))
