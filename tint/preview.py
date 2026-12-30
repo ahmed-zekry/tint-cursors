@@ -1,63 +1,132 @@
-"""Draw the pictures the README shows, into preview/."""
+"""Draw the pictures the README shows, into preview/.
+
+The still pictures need only rsvg-convert. The moving ones also need Pillow. tint-in-action is an illustration
+that is kept as a file and is not drawn here.
+"""
 from itertools import count
 from pathlib import Path
+import io
 import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).parent))
+import build  # noqa: E402
 import palette  # noqa: E402
 import shapes  # noqa: E402
+import snap  # noqa: E402
 
 WIDTH, EDGE, GAP, PAGE = 1200, 12, 8, "#0b0c0f"
-MONO = 'font-family="JetBrainsMono Nerd Font, JetBrains Mono, monospace"'
-SANS = 'font-family="Noto Sans, Liberation Sans, sans-serif"'
+MONO = 'font-family="JetBrainsMono Nerd Font, JetBrains Mono, Geist Mono, monospace"'
+SANS = 'font-family="Adwaita Sans, Inter, Noto Sans, Liberation Sans, sans-serif"'
 FAMILIES = (
-    ("", "Tint", "tokyo-night", ("A tailless arrow with a curved back.", "A crescent of the second colour follows the curve.")),
-    ("Arc", "Tint Arc", "gruvbox", ("A tailless arrow with a notch in its back.", "The facet below the notch takes the second colour.")),
-    ("Tail", "Tint Tail", "rose-pine", ("The classic arrow with a tail.", "The whole tail takes the second colour.")),
+    ("", "Tint", "tokyo-night"),
+    ("Arc", "Tint Arc", "gruvbox"),
+    ("Tail", "Tint Tail", "rose-pine"),
 )
-FEATURED = ("tokyo-night", "catppuccin", "gruvbox", "nord", "everforest", "kanagawa", "catppuccin-latte", "rose-pine")
+# The colourways the hero steps through.
+CYCLE = ("tokyo-night", "retro-82", "gruvbox", "rose-pine", "catppuccin")
+HOLD, STEP, FADE = 1840, 40, 14          # milliseconds a colourway rests, per frame, and frames between two
 UID = count()
 
 
-def place(shape, colors, x, y, size):
-    return f'<g transform="translate({x:.2f} {y:.2f}) scale({size / 24})">{shapes.draw(shape, colors, f"u{next(UID)}")}</g>'
+def place(shape, colors, x, y, size, angle=0):
+    return (f'<g transform="translate({x:.2f} {y:.2f}) scale({size / 24})">'
+            f'{shapes.draw(shape, colors, f"u{next(UID)}", angle=angle)}</g>')
 
 
-def label(x, y, size, fill, content, font=MONO, weight=400, anchor="start", opacity=1):
+def label(x, y, size, fill, content, font=MONO, weight=400, anchor="start", opacity=1, spacing=0):
     return (f'<text x="{x:.2f}" y="{y:.2f}" {font} font-size="{size}" font-weight="{weight}" fill="{fill}" '
-            f'fill-opacity="{opacity}" text-anchor="{anchor}">{content}</text>')
+            f'fill-opacity="{opacity}" text-anchor="{anchor}" letter-spacing="{spacing}">{content}</text>')
+
+
+def canvas(width, height, content, fill=PAGE):
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">'
+            f'<rect width="{width}" height="{height}" fill="{fill}"/>{"".join(content)}</svg>')
 
 
 def page(height, content):
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{height}" viewBox="0 0 {WIDTH} {height}">'
-            f'<rect width="{WIDTH}" height="{height}" fill="{PAGE}"/>{"".join(content)}</svg>')
+    return canvas(WIDTH, height, content)
 
 
-def hero(palettes):
-    """The three families, each large on one colourway."""
-    out = [label(EDGE + 2, 60, 50, "#f4f5f9", "Tint", SANS, 700),
-           label(EDGE + 128, 44, 13, "#a3a8b9", "Cursor themes in the colours of your desktop theme."),
-           label(EDGE + 128, 63, 11, "#6f7486", "Three families · 24 colourways · 42 shapes · Xcursor and Hyprcursor"),
-           label(WIDTH - EDGE - 2, 63, 11, "#6f7486", "Any Linux desktop", anchor="end")]
-    width, top, height = (WIDTH - EDGE * 2 - GAP * 2) / 3, 86, 404
-    for index, (style, name, key, notes) in enumerate(FAMILIES):
-        c, table, x = palette.colors(palettes[key]), shapes.STYLES[style], EDGE + index * (width + GAP)
-        out.append(f'<rect x="{x:.2f}" y="{top}" width="{width:.2f}" height="{height}" fill="{c["surface"]}"/>')
-        out.append(label(x + 22, top + 32, 15, c["text"], name, weight=700))
-        out.append(label(x + width - 22, top + 32, 10, c["text"], palettes[key]["name"], anchor="end", opacity=.6))
-        out.append(place(table["pointer"], c, x + 22, top + 60, 150))
-        out.append(place(table["link"], c, x + 190, top + 56, 88))
-        out.append(place(table["text"], c, x + 278, top + 56, 88))
-        out.append(place(table["grab"], c, x + 194, top + 156, 76))
-        out.append(place(table["progress"], c, x + 286, top + 160, 72))
-        row = ("copy", "help", "zoom-in", "crosshair", "move", "resize-ew", "resize-se", "not-allowed", "pencil")
+def swatches(palettes, x, y, active, ring, radius=10, gap=40):
+    """One dot for each colourway of the cycle, in its two colours, with a ring round the one on show."""
+    out = []
+    for index, key in enumerate(CYCLE):
+        c, cx, uid = palette.colors(palettes[key]), x + index * gap, f"s{next(UID)}"
+        out.append(f'<clipPath id="{uid}"><circle cx="{cx}" cy="{y}" r="{radius}"/></clipPath>'
+                   f'<circle cx="{cx}" cy="{y}" r="{radius}" fill="{c["body"]}"/>'
+                   f'<path d="M{cx - radius - 2} {y + 1}Q{cx} {y + 5} {cx + radius + 2} {y - 4}V{y + radius + 2}'
+                   f'H{cx - radius - 2}Z" fill="{c["accent"]}" clip-path="url(#{uid})"/>')
+        if index == active:
+            out.append(f'<circle cx="{cx}" cy="{y}" r="{radius * 1.45:.1f}" fill="none" stroke="{ring}" '
+                       f'stroke-width="2.4"/>')
+    return "".join(out)
+
+
+def hero_name(palettes, index, opacity=.9):
+    """The colourway's name alone, on a clear ground, so that it can fade apart from the rest."""
+    entry = palettes[CYCLE[index]]
+    name = label(1524, 78, 25, palette.colors(entry)["accent"], entry["name"], anchor="end", opacity=opacity)
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="680" viewBox="0 0 1600 680">{name}</svg>'
+
+
+def hero(palettes, index=0, named=True):
+    """The arrow, the hand and the text cursor of Tint, large and alone, in one colourway."""
+    entry = palettes[CYCLE[index]]
+    c, table = palette.colors(entry), shapes.STYLES[""]
+    out = [label(76, 92, 66, c["accent"], "Tint", SANS, 700, spacing=-2),
+           label(1524, 78, 25, c["accent"], entry["name"], anchor="end", opacity=.9 if named else 0),
+           place(table["pointer"], c, 250, 146, 392),
+           place(table["link"], c, 588, 146, 392),
+           place(table["text"], c, 1010, 146, 392),
+           label(78, 616, 21, c["accent"], "LINUX CURSORS", opacity=.8, spacing=5),
+           swatches(palettes, 1362, 608, index, c["accent"])]
+    return canvas(1600, 680, out, c["surface"])
+
+
+def families(palettes):
+    """The three families side by side, each on a colourway of its own."""
+    width, height = (1600 - GAP * 2) / 3, 440
+    row = ("copy", "help", "zoom-in", "crosshair", "move", "resize-ew", "not-allowed", "grabbing")
+    out = []
+    for index, (style, name, key) in enumerate(FAMILIES):
+        c, table, x = palette.colors(palettes[key]), shapes.STYLES[style], index * (width + GAP)
+        out.append(f'<rect x="{x:.2f}" width="{width:.2f}" height="{height}" fill="{c["surface"]}"/>')
+        out.append(label(x + 36, 70, 40, c["accent"], name, SANS, 700, spacing=-1))
+        out.append(label(x + width - 36, 66, 21, c["text"], palettes[key]["name"], anchor="end", opacity=.7))
+        out.append(place(table["pointer"], c, x + 36, 112, 210))
+        out.append(place(table["link"], c, x + 222, 122, 150))
+        out.append(place(table["text"], c, x + 358, 122, 150))
         for column, shape in enumerate(row):
-            out.append(place(table[shape], c, x + 22 + column * (width - 44 - 30) / (len(row) - 1), top + 262, 30))
-        out.append(f'<rect x="{x + 22:.2f}" y="{top + 316}" width="{width - 44:.2f}" height="1" fill="{c["text"]}" fill-opacity=".16"/>')
-        for line, note in enumerate(notes):
-            out.append(label(x + 22, top + 346 + line * 20, 11.5, c["text"], note, opacity=.85))
-    return page(top + height + EDGE, out)
+            out.append(place(table[shape], c, x + 36 + column * (width - 72 - 44) / (len(row) - 1), 356, 44))
+    return canvas(1600, height, out)
+
+
+def wall(palettes, columns=6):
+    """Every colourway as one tile: the three cursors on the theme's own background."""
+    entries = list(palettes.values())
+    width, height = (1600 - GAP * (columns - 1)) / columns, 200
+    out = []
+    for index, entry in enumerate(entries):
+        c, x, y = palette.colors(entry), (index % columns) * (width + GAP), (index // columns) * (height + GAP)
+        out.append(f'<rect x="{x:.2f}" y="{y}" width="{width:.2f}" height="{height}" fill="{c["surface"]}"/>')
+        for k, shape in enumerate(("pointer", "link", "text")):
+            out.append(place(shapes.STYLES[""][shape], c, x + 26 + k * (width - 52 - 76) / 2, y + 30, 76))
+        out.append(label(x + 26, y + height - 28, 20, c["text"], entry["name"], opacity=.9))
+    rows = -(-len(entries) // columns)
+    return canvas(1600, rows * height + (rows - 1) * GAP, out)
+
+
+def busy(palettes, angle=0):
+    """The two busy cursors, part of the way round."""
+    width = (1200 - GAP * 2) / 3
+    out = []
+    for index, key in enumerate(("tokyo-night", "gruvbox", "catppuccin-latte")):
+        c, x = palette.colors(palettes[key]), index * (width + GAP)
+        out.append(f'<rect x="{x:.2f}" width="{width:.2f}" height="200" fill="{c["surface"]}"/>')
+        out.append(place(shapes.STYLES[""]["wait"], c, x + width / 2 - 150, 40, 120, angle))
+        out.append(place(shapes.STYLES[""]["progress"], c, x + width / 2 + 30, 40, 120, angle))
+    return canvas(1200, 200, out)
 
 
 def tile(entry, table, x, y, width):
@@ -105,18 +174,89 @@ def every_shape(entry, table, columns=14):
     return page(height + EDGE * 2, out)
 
 
-def write(target, svg):
-    subprocess.run(["rsvg-convert", "--zoom", "2", "--output", str(target)], input=svg.encode(), check=True)
+def render(svg, zoom=1):
+    """The SVG as a Pillow image."""
+    from PIL import Image
+    png = subprocess.run(["rsvg-convert", "--zoom", str(zoom)], input=svg.encode(), stdout=subprocess.PIPE, check=True)
+    return Image.open(io.BytesIO(png.stdout)).convert("RGBA")
+
+
+def write(target, svg, zoom=2):
+    subprocess.run(["rsvg-convert", "--zoom", str(zoom), "--output", str(target)], input=svg.encode(), check=True)
     print(target)
+
+
+def animate(target, frames, quality=86):
+    """Save (image, milliseconds) pairs as a looping WebP, and the first of them as a PNG beside it."""
+    images = [image.convert("RGB") for image, _ in frames]
+    images[0].save(target.with_suffix(".png"), optimize=True)
+    images[0].save(target, save_all=True, append_images=images[1:], duration=[time for _, time in frames],
+                   loop=0, quality=quality, method=6)
+    print(target, f"{target.stat().st_size // 1024} KB, {sum(time for _, time in frames) / 1000:g} s")
+
+
+def ease(value):
+    value = min(1, max(0, value))
+    return value * value * (3 - 2 * value)
+
+
+def hero_frames(palettes):
+    """Each colourway at rest, then a slow fade into the next. The name fades out before the next fades in."""
+    from PIL import Image
+    stills = [render(hero(palettes, index, named=False)) for index in range(len(CYCLE))]
+    frames = []
+    for index, still in enumerate(stills):
+        following = (index + 1) % len(stills)
+        resting = still.copy()
+        resting.alpha_composite(render(hero_name(palettes, index)))
+        frames.append((resting, HOLD))
+        for step in range(1, FADE + 1):
+            through = step / (FADE + 1)
+            frame = Image.blend(still, stills[following], ease(through))
+            shown, strength = (index, 1 - 2 * through) if through < .5 else (following, 2 * through - 1)
+            frame.alpha_composite(render(hero_name(palettes, shown, .9 * strength)))
+            frames.append((frame, STEP))
+    return frames
+
+
+def busy_frames(palettes):
+    return [(render(busy(palettes, step * 360 / shapes.FRAMES)), shapes.DELAY) for step in range(shapes.FRAMES)]
+
+
+def sizes(palettes):
+    """The cursors at the sizes people use, as the build draws them, on a dark and a light surface."""
+    from PIL import Image
+    table, names = shapes.STYLES[""], ("pointer", "link", "text", "crosshair", "wait")
+    steps = (16, 24, 32, 48)      # 830 wide, the width of a README on GitHub, so that they show at their real size
+    sheet = Image.new("RGBA", (830, 2 * 96 + GAP), PAGE)
+    for row, key in enumerate(("tokyo-night", "catppuccin-latte")):
+        c = palette.colors(palettes[key])
+        band = Image.new("RGBA", (830, 96), c["surface"])
+        x = 34
+        for size in steps:
+            for name in names:
+                shape = snap.fitted(table[name], size) if name in build.FITTED.get(size, ()) else table[name]
+                source = build.frames(shape, c, build.widening(size))[3 if shapes.animated(shape) else 0]
+                raw = build.pixels(source, size)
+                image = Image.frombytes("RGBA", (size, size), raw, "raw", "BGRa")
+                band.alpha_composite(image, (x, 48 - size // 2))
+                x += size + 6
+            x += 18
+        sheet.alpha_composite(band, (0, row * (96 + GAP)))
+    return sheet
 
 
 if __name__ == "__main__":
     folder = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).parent.parent / "preview")
     folder.mkdir(parents=True, exist_ok=True)
     palettes = palette.load()
-    write(folder / "hero.png", hero(palettes))
+    animate(folder / "hero.webp", hero_frames(palettes))
+    write(folder / "families.png", families(palettes), 1)
+    write(folder / "colourways.png", wall(palettes), 1)
+    animate(folder / "busy.webp", busy_frames(palettes))
+    sizes(palettes).convert("RGB").save(folder / "sizes.png", optimize=True)
+    print(folder / "sizes.png")
     write(folder / "shapes.png", every_shape(palettes["tokyo-night"], shapes.SHAPES))
-    for style, name, _, _ in FAMILIES:
+    for style, name, _ in FAMILIES:
         slug = name.lower().replace(" ", "-")
-        write(folder / f"{slug}.png", grid([palettes[key] for key in FEATURED], shapes.STYLES[style]))
         write(folder / f"{slug}-all.png", grid(list(palettes.values()), shapes.STYLES[style]))
