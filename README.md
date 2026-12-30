@@ -109,7 +109,7 @@ each theme and one for each whole family (`Tint-cursors.tar.xz`, `Tint-Arc-curso
 
 | Desktop | How |
 | --- | --- |
-| Omarchy | With [Cursor Studio](https://github.com/ahmed-zekry/omarchy-cursor-picker) you can skip step 1: open its Import page, paste the link of an archive and apply the theme. |
+| Omarchy | Unpack the theme as above, then open [Cursor Studio](https://github.com/ahmed-zekry/omarchy-cursor-picker): it lists the theme under Installed, and applying it there keeps it across logins. |
 | Hyprland | `hyprctl setcursor Tint-Tokyo-Night 24` applies it now. To keep it, set `HYPRCURSOR_THEME`, `HYPRCURSOR_SIZE`, `XCURSOR_THEME` and `XCURSOR_SIZE` in your Hyprland configuration. |
 | GNOME and GTK | `gsettings set org.gnome.desktop.interface cursor-theme Tint-Tokyo-Night` |
 | KDE Plasma | `plasma-apply-cursortheme Tint-Tokyo-Night`, or System Settings, Colors & Themes, Cursors. |
