@@ -18,6 +18,8 @@ import palette  # noqa: E402
 import shapes  # noqa: E402
 
 SIZES = (16, 20, 24, 28, 32, 40, 48, 64, 96)
+# The least outline that should show, in pixels, at the sizes where the drawn outline falls below it.
+MINIMUM_OUTLINE = {16: .70, 24: .85}
 # The first name is the file; the others are links to it, for toolkits that ask for older names.
 # The long names are the ones old Qt and GTK versions derive from the X11 bitmaps.
 NAMES = {
@@ -75,11 +77,17 @@ NAMES = {
 }
 
 
-def frames(shape, colors):
+def frames(shape, colors, outline=1):
     """The SVG of each frame: one for every step of a busy cursor, one for the rest."""
     steps = shapes.FRAMES if shapes.animated(shape) else 1
     return tuple(f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">'
-                 f'{shapes.draw(shape, colors, "a", angle=step * 360 / steps)}</svg>' for step in range(steps))
+                 f'{shapes.draw(shape, colors, "a", angle=step * 360 / steps, outline=outline)}</svg>'
+                 for step in range(steps))
+
+
+def widening(size):
+    """How much wider the outline is drawn at one size, so that at least MINIMUM_OUTLINE pixels of it show."""
+    return max(1, MINIMUM_OUTLINE.get(size, 0) / (shapes.OUTLINE / 2 * size / 24))
 
 
 def pixels(source, size):
@@ -119,11 +127,11 @@ def pixels(source, size):
     return bytes(out)
 
 
-def xcursor(sources, hotspot):
-    images, delay = [], shapes.DELAY if len(sources) > 1 else 0
+def xcursor(shape, colors, sources):
+    images, delay, hotspot = [], shapes.DELAY if len(sources) > 1 else 0, shape.hotspot
     for size in SIZES:
         hot = [min(size - 1, round(value * size / 24)) for value in hotspot]
-        for source in sources:
+        for source in sources if widening(size) == 1 else frames(shape, colors, widening(size)):
             images.append((size, struct.pack("<9I", 36, 0xfffd0002, size, 1, size, size, hot[0], hot[1], delay)
                            + pixels(source, size)))
     table, position = b"", 16 + 12 * len(images)
@@ -155,7 +163,7 @@ def write_theme(folder, label, entry_name, table, colors, left, cache):
         shape = shapes.mirrored(table[key]) if left else table[key]
         sources = frames(shape, colors)
         if (sources, shape.hotspot) not in cache:
-            cache[sources, shape.hotspot] = xcursor(sources, shape.hotspot)
+            cache[sources, shape.hotspot] = xcursor(shape, colors, sources)
         (folder / "cursors" / names[0]).write_bytes(cache[sources, shape.hotspot])
         for alias in names[1:]:
             (folder / "cursors" / alias).symlink_to(names[0])

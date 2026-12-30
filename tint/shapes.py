@@ -292,15 +292,16 @@ SHAPES = STYLES[""]
 QUARTER = "M12 12L32 12A20 20 0 0 1 12 32Z"
 
 
-def draw(shape, colors, uid, weight=OUTLINE, angle=0):
+def draw(shape, colors, uid, weight=OUTLINE, angle=0, outline=1):
     """Return the SVG fragment for one shape in one colourway, drawn on the 24-unit grid.
 
-    angle is how far a spinning shape has turned, in degrees.
+    angle is how far a spinning shape has turned, in degrees. outline widens the outline alone, for the
+    small sizes at which it would otherwise be too thin to see.
     """
     group = f'<g transform="{shape.transform}">' if shape.transform else "<g>"
     if shape.parts:
         return group + "".join(
-            f'<g transform="translate({x} {y}) scale({scale})">{draw(part, colors, f"{uid}-{index}", weight / scale, angle)}</g>'
+            f'<g transform="translate({x} {y}) scale({scale})">{draw(part, colors, f"{uid}-{index}", weight / scale, angle, outline)}</g>'
             for index, (part, x, y, scale) in enumerate(shape.parts)) + "</g>"
     degrees = angle if shape.spin else shape.turn
     turn = f' transform="rotate({degrees} 12 12)"' if degrees else ""
@@ -329,6 +330,6 @@ def draw(shape, colors, uid, weight=OUTLINE, angle=0):
     # The outline is drawn first and the fill over it, so the fill keeps the full drawn shape and only
     # the outer half of the outline shows. The outline is the background colour: were it drawn on top,
     # it would eat into the shape wherever it blends with the surface behind.
-    return (f'{group}<path {path}{turn} fill="none" stroke="{colors["line"]}" stroke-width="{weight}" '
+    return (f'{group}<path {path}{turn} fill="none" stroke="{colors["line"]}" stroke-width="{weight * outline if outline != 1 else weight}" '
             f'stroke-linejoin="{shape.join}" stroke-linecap="round" stroke-miterlimit="8"/>'
             f'<path {path}{turn} fill="{body}"/>{accent}{lines}</g>')
