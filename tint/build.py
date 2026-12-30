@@ -19,7 +19,7 @@ import shapes  # noqa: E402
 
 SIZES = (16, 20, 24, 28, 32, 40, 48, 64, 96)
 # The least outline that should show, in pixels, at the sizes where the drawn outline falls below it.
-MINIMUM_OUTLINE = {16: .70, 24: .85}
+MINIMUM_OUTLINE = {16: .70, 20: .78, 24: .85}
 # The first name is the file; the others are links to it, for toolkits that ask for older names.
 # The long names are the ones old Qt and GTK versions derive from the X11 bitmaps.
 NAMES = {
